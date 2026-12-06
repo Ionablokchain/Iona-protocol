@@ -1,427 +1,308 @@
 # ╔══════════════════════════════════════════════════════════════════════════════╗
-# ║  IONA Node Configuration — Production‑Grade v30                             ║
-# ║  Validator 2                                                                ║
+# ║  IONA Node Configuration — Production Ready                                ║
+# ║  Validator 2                                                               ║
 # ║                                                                            ║
-# ║  All tunable parameters for a production validator node.                    ║
-# ║  Sensitive fields can be overridden via environment variables (see below).  ║
-# ║  Run `iona-node --check-compat --config <this-file>` to validate.           ║
+# ║  Validare:   ionad validate-config --config /etc/iona/node.toml            ║
+# ║  Compat:     ionad version --check-schema v31                              ║
+# ║                                                                            ║
+# ║  SECRETELE NU STAU ÎN ACEST FIȘIER. Vedeți secțiunea ENV OVERRIDES.        ║
 # ╚══════════════════════════════════════════════════════════════════════════════╝
 
-# ------------------------------------------------------------------------------
-# ENVIRONMENT VARIABLE OVERRIDES
-# ------------------------------------------------------------------------------
-# All string values can be overridden by environment variables with the prefix:
-#   IONA_<SECTION>_<FIELD>
+# ==============================================================================
+# ENVIRONMENT OVERRIDES
+# ==============================================================================
+# Prioritate: env > config file > default.
+# Prefix:     IONA_<SECTION>_<FIELD>  (nested: dublu underscore)
 #
-# Example:
-#   export IONA_NODE_DATA_DIR=/data
-#   export IONA_NETWORK_LISTEN=0.0.0.0:7001
-#   export IONA_RPC_LISTEN=0.0.0.0:9001
+#   IONA_NODE_DATA_DIR=/data
+#   IONA_NETWORK_LISTEN=0.0.0.0:7001
+#   IONA_SECURITY_API_KEY_VALUE=...        # niciodată în fișier
+#   IONA_SIGNING_REMOTE_TLS_CLIENT_KEY_PEM=/run/secrets/client.key
 #
-# For nested fields, use double underscore:
-#   export IONA_NETWORK_GOSSIPSUB_MAX_PUBLISH_MSGS_PER_SEC=50
-#
-# Boolean: true/false, 0/1, yes/no
-# Numbers: integers or floats
-# Arrays: comma-separated (e.g., "val1,val2,val3")
+# Tipuri acceptate: string, bool, int, float, array JSON inline (["a","b"]).
 
-# ------------------------------------------------------------------------------
+# ==============================================================================
 # NODE IDENTITY
-# ------------------------------------------------------------------------------
+# ==============================================================================
 [node]
-# Unique chain identifier – must match the genesis file and all peers.
-chain_id = "iona-testnet-1"
+chain_id  = "iona-testnet-1"
+data_dir  = "/var/lib/iona"
 
-# Root directory for chain data, keys, and logs.
-data_dir = "/var/lib/iona"
+# profile determină defaults + reguli de validare.
+#   "full" | "validator" | "archive" | "sentry" | "dev"
+profile = "validator"
 
-# Deterministic seed for key derivation (must be unique per validator).
-# Seed for Validator 2: 2002
-seed = 2002
+log_level  = "info"
+log_format = "json"
 
-# Execution profile: "prod" | "validator" | "archive" | "dev"
-#   prod:      balanced for full nodes
-#   validator: optimised for consensus participation (higher CPU/network)
-#   archive:   keeps full history (more disk space)
-#   dev:       minimal for development (lower limits)
-profile = "prod"
-
-# Log level: trace | debug | info | warn | error
-log_level = "info"
-
-# Log format: "json" | "text" | "pretty"
-log_format = "text"
-
-# Keystore type: "plain" | "encrypted"
-#   plain:      keys stored in plain text (development only)
-#   encrypted:  encrypted with AES-256-GCM using password from env
-keystore = "encrypted"
-
-# Password for encrypted keystore (fallback if env var is not set).
-# Prefer the IONA_KEYSTORE_PASSWORD environment variable.
-keystore_password = ""
+# external = cheia în HSM/KMS/remote-signer (obligatoriu pentru validatori)
+keystore = "external"
 keystore_password_env = "IONA_KEYSTORE_PASSWORD"
 
-# Node metadata (optional, used for monitoring)
-node_name = "validator-02"
-node_location = "aws-us-east-2"
+node_name     = "validator-02"                       # ← V2
+node_location = "aws-us-east-2"                      # ← V2
 
-# ------------------------------------------------------------------------------
-# CONSENSUS ENGINE
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# CONSENSUS
+# ==============================================================================
 [consensus]
-# Timeouts in milliseconds.
-# These control how long the engine waits before advancing to the next step.
-propose_timeout_ms   = 1000    # wait for proposal before nil‑voting
-prevote_timeout_ms   = 1000    # prevote phase timeout
-precommit_timeout_ms = 1000    # precommit phase timeout
-commit_timeout_ms    = 100     # time to finalise after quorum (kept short)
+propose_timeout_ms   = 1000
+prevote_timeout_ms   = 1000
+precommit_timeout_ms = 1000
+commit_timeout_ms    = 100
 
-# Adaptive timeouts (enable for sub‑second finality)
-adaptive_timeouts = true
-min_propose_ms   = 50          # minimum propose timeout
-max_propose_ms   = 500         # maximum propose timeout
-min_vote_ms      = 30
-max_vote_ms      = 300
+# false pe mainnet (altfel NTP drift => fork)
+adaptive_timeouts = false
+min_propose_ms = 100
+max_propose_ms = 500
+min_vote_ms    = 50
+max_vote_ms    = 300
 
-# Block construction limits.
-max_txs_per_block  = 4096
-max_block_bytes    = 2_097_152  # 2 MiB – hard limit for block size
+max_txs_per_block = 4096
+max_block_bytes   = 2_097_152       # 2 MiB < genesis.max_bytes
 
-# EIP‑1559 gas parameters.
-gas_target           = 43_000_000   # target gas per block (50% of block gas limit)
-initial_base_fee     = 1            # initial base fee (in wei)
-elasticity_multiplier = 2           # max block gas = target * multiplier
+# EIP-1559 — trebuie IDENTIC pe toți validatorii:
+#   gas_target × elasticity = 15M × 2 = 30M == genesis.consensus_params.block.max_gas
+gas_target            = 15_000_000
+elasticity_multiplier = 2
+initial_base_fee      = 1_000_000_000   # 1 gwei
 
-# Fast‑quorum: advance step immediately when 2/3+ votes arrive.
-fast_quorum = true
+fast_quorum = false
 
-# Stake assigned to each validator in simple‑producer mode (testnet only).
-stake_each = 1000
+# --- MOD TESTNET: NU în config de producție ---
+# simple_producer = true
+# stake_each = 1000
+# validator_seeds = [...]              # ← interzis, chiar și ca seed unic
 
-# Simple‑producer mode – validators take turns proposing (set false for full BFT).
-simple_producer = true
+# pipeline_enabled = false             # nu e production-proven
 
-# Validator seeds used in simple‑producer mode (must match across all nodes).
-validator_seeds = [1001, 1002, 1003, 1004]
-
-# Protocol upgrade activation schedule.
-# [[consensus.protocol_activations]]
-# protocol_version = 2
-# activation_height = 1_000_000
-
-# Finality pipeline (pre‑compute next block for lower latency)
-pipeline_enabled = true
-pipeline_entanglement = 0.99    # entanglement strength (0.0 – 1.0)
-
-# ------------------------------------------------------------------------------
+# ==============================================================================
 # P2P NETWORKING
-# ------------------------------------------------------------------------------
+# ==============================================================================
 [network]
-# Listen multi‑address.
 listen = "0.0.0.0:7001"
 
-# Static peer list (multi‑addresses or host:port).
-# Validator 2 peers with the other validators.
+# ← V2: Validator 2 se conectează DOAR la sentries proprii (nu la alți validatori).
+# Topologie:  validator-02  ↔  sentry-02-a / sentry-02-b  ↔  rețea
 peers = [
-  "validator-1:7001",
-  "validator-3:7001",
-  "validator-4:7001"
+  "sentry-02-a.iona.internal:7001",
+  "sentry-02-b.iona.internal:7001"
 ]
-bootnodes = []
+bootnodes = [
+  "boot-1.iona.network:7001",
+  "boot-2.iona.network:7001"
+]
 
-# Connection limits (anti‑DoS).
 max_connections_total       = 100
-max_connections_per_peer    = 8
-max_inbound_connections     = 80
-max_outbound_connections    = 80
+max_connections_per_peer    = 4
+max_inbound_connections     = 60
+max_outbound_connections    = 60
+handshake_timeout_ms        = 5000
+message_buffer_size         = 1024
 
-# Handshake timeout in milliseconds.
-handshake_timeout_ms = 5000
-
-# Message buffer size per peer (in messages).
-message_buffer_size = 1024
-
-# Peer discovery.
-enable_mdns = false          # local network discovery (testnet only)
-enable_kad  = true           # Kademlia DHT (mainnet recommended)
-
-# Reconnect interval to static peers (seconds).
+enable_mdns = false
+enable_kad  = true
 reconnect_s = 30
 
-# Peer scoring / rate‑limiting (request‑response protocol).
-rr_max_req_per_sec            = 25
-rr_strikes_before_ban         = 3
-rr_strikes_before_quarantine  = 2
-rr_quarantines_before_ban     = 2
-peer_quarantine_s             = 60
-peer_score_decay_s            = 60
-persist_quarantine            = true
+rr_max_req_per_sec           = 25
+rr_strikes_before_ban        = 3
+rr_strikes_before_quarantine = 2
+rr_quarantines_before_ban    = 2
+peer_quarantine_s            = 60
+peer_score_decay_s           = 60
+persist_quarantine           = true
+quarantine_path              = "/var/lib/iona/quarantine.db"
 
-# Eclipse protection (peer diversity).
 eclipse_profile = "mainnet"
 
-# Gossipsub topic limits.
 [network.gossipsub]
-allowed_topics        = ["iona/tx", "iona/blocks", "iona/evidence"]
-deny_unknown_topics   = true
+allowed_topics           = ["iona/tx", "iona/blocks", "iona/evidence"]
+deny_unknown_topics      = true
 max_publish_msgs_per_sec = 30
-max_in_msgs_per_sec   = 60
+max_in_msgs_per_sec      = 60
 
-# Bandwidth throttling (bytes per second)
 [network.bandwidth]
-max_inbound_bytes_per_sec  = 10_000_000  # 10 MB/s
+max_inbound_bytes_per_sec  = 10_000_000
 max_outbound_bytes_per_sec = 10_000_000
 
-# ------------------------------------------------------------------------------
+[network.tls]
+enabled             = true
+cert_pem            = "/etc/iona/tls/p2p.crt.pem"
+key_pem             = "/etc/iona/tls/p2p.key.pem"
+ca_pem              = "/etc/iona/tls/ca.crt.pem"
+require_client_cert = true
+min_version         = "1.3"
+
+# ==============================================================================
 # RPC API
-# ------------------------------------------------------------------------------
+# ==============================================================================
 [rpc]
-# Listen address (loopback‑only for security).
+# Validatorul nu expune RPC public. RPC-ul stă pe sentries.
+# Secțiunea e păstrată doar pentru healthcheck-uri locale / debug.
 listen = "127.0.0.1:9001"
 
-# Enable WebSocket subscriptions (eth_subscribe).
-enable_websocket = true
-websocket_max_clients = 100
-websocket_read_buffer_size = 4096
+enable_websocket            = false   # ← V2: dezactivat pe validator
+websocket_max_clients       = 0
+websocket_read_buffer_size  = 4096
 websocket_write_buffer_size = 4096
+request_timeout_ms          = 30000
 
-# Request timeout (milliseconds).
-request_timeout_ms = 30000
+cors_allow_all       = false
+cors_allowed_origins = []
 
-# CORS – restrict in production to your frontend domain(s).
-cors_allow_all = false
-cors_allowed_origins = ["https://explorer.iona.network"]
+rpc_rate_limit_enabled  = true
+rpc_read_rate_per_sec   = 50          # ← V2: mult mai mic (doar local)
+rpc_submit_rate_per_sec = 10
+rpc_batch_size_limit    = 10
+rpc_max_body_bytes      = 4096
+enable_batch            = true
 
-# Rate‑limiting for RPC requests (per‑IP token bucket).
-rpc_rate_limit_enabled = true
-rpc_read_rate_per_sec  = 500
-rpc_submit_rate_per_sec = 100
-rpc_batch_size_limit   = 10
-rpc_max_body_bytes     = 4096
-
-# Faucet (testnet only – disable on mainnet).
-enable_faucet = false
-faucet_balance = 10_000_000_000_000_000  # 10 ETH in wei
-
-# Batch RPC support.
-enable_batch = true
-
-# ------------------------------------------------------------------------------
+# ==============================================================================
 # MEMPOOL
-# ------------------------------------------------------------------------------
+# ==============================================================================
 [mempool]
-# Maximum number of pending transactions.
-capacity = 200_000
-
-# Per‑sender limits.
+capacity               = 200_000
 max_pending_per_sender = 64
+ttl_blocks             = 300
+rbf_bump_percent       = 10
 
-# Transaction TTL (blocks).
-ttl_blocks = 300
+mev_protection    = true
+mev_commit_reveal = true
 
-# Replace‑by‑fee bump percentage (e.g. 10 = 10%).
-rbf_bump_percent = 10
-
-# Enable MEV‑resistant features (commit‑reveal, threshold encryption).
-mev_protection = false
-mev_commit_reveal = false
-mev_threshold_encryption = false
-
-# Mempool persistence (save to disk on shutdown).
 persist_on_shutdown = true
-persist_path = "/var/lib/iona/mempool.json"
+persist_path        = "/var/lib/iona/mempool.db"
 
-# ------------------------------------------------------------------------------
+# ==============================================================================
 # STORAGE
-# ------------------------------------------------------------------------------
+# ==============================================================================
 [storage]
-# Snapshot management.
-enable_snapshots          = true
-snapshot_every_n_blocks   = 500
-snapshot_keep             = 10
-snapshot_zstd_level       = 3
-snapshot_compression      = "zstd"   # "zstd" | "lz4" | "none"
+enable_snapshots        = true
+snapshot_every_n_blocks = 1000
+snapshot_keep           = 5
+snapshot_compression    = "zstd"
+snapshot_zstd_level     = 3
 
-# State database.
-db_backend                = "rocksdb"   # rocksdb | lmdb | memory (test only)
-db_cache_size_mb          = 512
-db_max_open_files         = 1024
-db_write_buffer_size_mb   = 128
-db_block_size_kb          = 16
+db_backend              = "rocksdb"
+db_cache_size_mb        = 512
+db_max_open_files       = 1024
+db_write_buffer_size_mb = 128
+db_block_size_kb        = 32
 
-# Write‑ahead log (WAL) settings.
-wal_max_segment_bytes     = 67_108_864  # 64 MiB
-wal_keep_segments         = 3
-wal_sync_on_write         = true
-wal_enable_checksums      = true
-wal_track_coherence       = true
+wal_max_segment_bytes = 67_108_864
+wal_keep_segments     = 3
+wal_sync_on_write     = true
+wal_enable_checksums  = true
+wal_track_coherence   = true
 
-# Chain pruning (keep last N blocks).
-prune_blocks = 0             # 0 = unlimited (archive)
-prune_interval_secs = 3600   # run every hour
+prune_blocks        = 100_000
+prune_interval_secs = 3600
 
-# ------------------------------------------------------------------------------
+# ==============================================================================
 # SECURITY
-# ------------------------------------------------------------------------------
+# ==============================================================================
 [security]
-# Role‑Based Access Control for admin endpoints.
-rbac_enabled = true
-rbac_policy_path = "/etc/iona/rbac.toml"
-rbac_cache_size = 128
+rbac_enabled        = true
+rbac_policy_path    = "/etc/iona/rbac.toml"
+rbac_cache_size     = 128
 rbac_cache_ttl_secs = 60
 
-# Audit logging.
 audit_logging_enabled    = true
 audit_log_path           = "/var/log/iona/audit.log"
-max_audit_log_size_mb    = 512
+max_audit_log_size_mb    = 100
 audit_log_retention_days = 30
 audit_log_compression    = true
 
-# Double‑sign protection.
-double_sign_guard_enabled = true
-double_sign_guard_path    = "/var/lib/iona/doublesign"
-double_sign_guard_ttl_secs = 300
+double_sign_guard_enabled  = true
+double_sign_guard_path     = "/var/lib/iona/doublesign"
+double_sign_guard_ttl_secs = 86400          # 24h
 
-# API key authentication (optional, for non‑mTLS RPC endpoints).
-api_key_auth_enabled = false
-api_key_header = "X-API-Key"
-api_key_value = ""   # set via env: IONA_API_KEY_VALUE
-
-# Rate‑limit for API key endpoints.
+api_key_auth_enabled       = false
+api_key_header             = "X-API-Key"
+api_key_value_env          = "IONA_API_KEY_VALUE"
 api_key_rate_limit_per_min = 60
 
-# ------------------------------------------------------------------------------
+# ==============================================================================
 # ADMINISTRATION
-# ------------------------------------------------------------------------------
+# ==============================================================================
 [admin]
-# Admin server (mTLS required in production).
-listen         = "127.0.0.1:9002"
-require_mtls   = true
-tls_cert_pem   = "/etc/iona/tls/admin-server.crt.pem"
-tls_key_pem    = "/etc/iona/tls/admin-server.key.pem"
+listen          = "127.0.0.1:9002"
+require_mtls    = true
+tls_cert_pem    = "/etc/iona/tls/admin-server.crt.pem"
+tls_key_pem     = "/etc/iona/tls/admin-server.key.pem"
 tls_ca_cert_pem = "/etc/iona/tls/ca.crt.pem"
-tls_min_version = "1.3"
+tls_min_version = "1.2"
 
-# Admin API rate‑limit.
 admin_rate_limit_per_min = 30
+admin_session_timeout    = 600
 
-# Admin session timeout (seconds).
-admin_session_timeout = 600
-
-# ------------------------------------------------------------------------------
-# SIGNING
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# SIGNING — ← V2: validatori folosesc remote-signer dedicat
+# ==============================================================================
 [signing]
-# Signing mode: "local" (embedded key) or "remote" (external signer).
-mode = "local"
+mode = "remote"
 
-# Remote signer configuration (when mode = "remote").
-remote_url = "http://127.0.0.1:9100"
-remote_timeout_s = 10
-remote_tls_client_cert_pem = ""
-remote_tls_client_key_pem  = ""
-remote_tls_ca_cert_pem     = ""
-remote_tls_server_name     = ""
-remote_api_key             = ""   # optional API key for remote signer
+remote_url          = "https://signer-02.iona.internal:9100"   # ← V2
+remote_timeout_s    = 10
+remote_api_key_env  = "IONA_REMOTE_SIGNER_KEY"
 
-# HSM / KMS configuration (when signing.mode = "hsm")
-# [signing.hsm]
-# type = "pkcs11" | "aws_kms" | "azure_keyvault" | "gcp_kms"
-# library_path = "/usr/lib/libpkcs11.so"
-# slot = 0
-# key_label = "iona-validator"
-# pin_env = "IONA_HSM_PIN"
+remote_tls_client_cert_pem = "/run/secrets/signer-client.crt"
+remote_tls_client_key_pem  = "/run/secrets/signer-client.key"
+remote_tls_ca_cert_pem     = "/etc/iona/tls/ca.crt.pem"
+remote_tls_server_name     = "signer-02.iona.internal"
 
-# ------------------------------------------------------------------------------
+# ==============================================================================
 # OBSERVABILITY
-# ------------------------------------------------------------------------------
+# ==============================================================================
 [observability]
-# Prometheus metrics.
-enable_metrics = true
-metrics_listen = "127.0.0.1:9090"
-metrics_path   = "/metrics"
+enable_metrics    = true
+metrics_listen    = "127.0.0.1:9090"
+metrics_path      = "/metrics"
 metrics_namespace = "iona"
 
-# OpenTelemetry tracing.
-enable_otel   = false
-otel_endpoint = "http://127.0.0.1:4317"
-otel_protocol = "grpc"   # "grpc" | "http"
-service_name  = "iona-node"
+enable_otel        = true
+otel_endpoint      = "http://otel-collector.iona.internal:4317"
+otel_protocol      = "grpc"
+service_name       = "iona-validator-02"          # ← V2
 otel_sampling_rate = 0.01
 
-# Health check endpoint (internal).
 health_listen = "127.0.0.1:9003"
 health_path   = "/health"
 
-# Profiling (pprof).
 enable_pprof = false
 pprof_listen = "127.0.0.1:6060"
 
-# ------------------------------------------------------------------------------
+# ==============================================================================
 # UPGRADES
-# ------------------------------------------------------------------------------
+# ==============================================================================
 [upgrades]
-# Allow automatic state‑schema migrations on boot.
-auto_migrate = true
-# Height at which the next hard‑fork protocol version activates.
-# activation_height = 0   # 0 = not scheduled
-
-# Rollback protection: prevent downgrading to older schema.
-prevent_downgrade = true
-
-# Migration timeout (seconds).
+auto_migrate           = false
 migration_timeout_secs = 300
+prevent_downgrade      = true
 
-# ------------------------------------------------------------------------------
-# FEATURE FLAGS (Experimental / Performance)
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# FEATURES
+# ==============================================================================
 [features]
-# Enable concurrent state root computation (multi‑threaded).
-parallel_state_root = true
-parallel_execution = true
-parallel_signature_verification = true
+# Toate sunt CONSENSUS-CRITICAL. Trebuie IDENTICE pe toți validatorii.
+# Schimbare = hard-fork coordonat, nu config local.
+parallel_state_root             = false
+parallel_execution              = false
+parallel_signature_verification = false
+speculative_execution           = false
+zero_copy_network               = false
 
-# Enable zero‑copy network transfers (requires io_uring).
-zero_copy_network = false
-
-# Enable speculative execution (predict next block while voting).
-speculative_execution = true
-
-# Enable quantum‑inspired metrics (purity, entanglement).
-quantum_metrics = true
-
-# ------------------------------------------------------------------------------
-# DISK / I/O TUNING
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# DISK / I/O
+# ==============================================================================
 [io]
-# I/O concurrency (number of background threads).
-io_threads = 4
-# I/O priority (0 = lowest, 100 = highest, 50 = default).
-io_priority = 50
-# Direct I/O (bypass OS cache for data files).
-direct_io = false
-# Sync strategy: "fsync" | "fdatasync" | "none" (dangerous).
+io_threads    = 4
+io_priority   = 50
+direct_io     = false
 sync_strategy = "fdatasync"
 
-# ------------------------------------------------------------------------------
-# GENESIS (optional, for bootstrapping)
-# ------------------------------------------------------------------------------
+# ==============================================================================
+# GENESIS
+# ==============================================================================
 [genesis]
-# Path to genesis JSON file.
-genesis_file = "/etc/iona/genesis.json"
-# Whether to re‑initialise the chain from genesis (dangerous).
+genesis_file        = "/etc/iona/genesis.json"
 reinit_from_genesis = false
-
-# ------------------------------------------------------------------------------
-# VALIDATION (schema)
-# ------------------------------------------------------------------------------
-# The following section is not part of the runtime config but used for validation.
-# It defines the expected type and constraints for each field.
-# This is automatically checked by the config loader.
-[validation]
-# This is a meta‑section for the config checker.
-# Example:
-#   [validation.consensus]
-#   propose_timeout_ms = { type = "integer", min = 0, max = 10000 }
-#   max_txs_per_block = { type = "integer", min = 1, max = 100000 }
