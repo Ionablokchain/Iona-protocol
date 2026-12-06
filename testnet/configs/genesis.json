@@ -1,62 +1,217 @@
 {
+  "genesis_time": "2025-12-01T00:00:00Z",
   "chain_id": "iona-testnet-1",
-  "chain_name": "IONA Testnet v1",
-  "start_height": 0,
-  "start_timestamp": "2024-01-01T00:00:00Z",
-  "validators": [
-    {
-      "pubkey": "0x72A1C0D1B3E4F5C6D7E8F9A0B1C2D3E4F5A6B7C8D9E0F1A2B3C4D5E6F7A8B9",
-      "power": 1000000,
-      "address": "iona1q9m5lsruqrsx4lqm9j8xqu8rza5hfqz7e8r6c5"
+  "initial_height": "1",
+  "consensus_params": {
+    "block": {
+      "max_bytes": "22020096",
+      "max_gas": "30000000"
     },
-    {
-      "pubkey": "0xA1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6E7F8A9B0C1D2E3F4A5B6C7D8E9F0A1",
-      "power": 1000000,
-      "address": "iona1q9m5lsruqrsx4lqm9j8xqu8rza5hfqz7e9s7d6"
+    "evidence": {
+      "max_age_num_blocks": "100000",
+      "max_age_duration": "172800000000000",
+      "max_bytes": "1048576"
     },
-    {
-      "pubkey": "0xB2C3D4E5F6A7B8C9D0E1F2A3B4C5D6E7F8A9B0C1D2E3F4A5B6C7D8E9F0A1B2",
-      "power": 1000000,
-      "address": "iona1q9m5lsruqrsx4lqm9j8xqu8rza5hfqz7e0t8e7"
+    "validator": {
+      "pub_key_types": ["ed25519"]
     },
-    {
-      "pubkey": "0xC3D4E5F6A7B8C9D0E1F2A3B4C5D6E7F8A9B0C1D2E3F4A5B6C7D8E9F0A1B2C3",
-      "power": 1000000,
-      "address": "iona1q9m5lsruqrsx4lqm9j8xqu8rza5hfqz7e1u9f8"
+    "version": {
+      "app": "0"
     }
-  ],
-  "chain_params": {
-    "block_time_ms": 1000,
-    "max_block_gas": 10000000,
-    "min_gas_price": 1,
-    "gas_adjustment": 1.0,
-    "max_validators": 100
   },
-  "initial_balances": [
-    {
-      "address": "iona1q9m5lsruqrsx4lqm9j8xqu8rza5hfqz7e8r6c5",
-      "amount": "10000000000000000000"
+  "app_state": {
+    "auth": {
+      "params": {
+        "max_memo_characters": "256",
+        "tx_sig_limit": "7",
+        "tx_size_cost_per_byte": "10",
+        "sig_verify_cost_ed25519": "590",
+        "sig_verify_cost_secp256k1": "1000"
+      },
+      "accounts": [
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "iona1q9m5lsruqrsx4lqm9j8xqu8rza5hfqz7e8r6c5",
+          "pub_key": null,
+          "account_number": "0",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "iona1q9m5lsruqrsx4lqm9j8xqu8rza5hfqz7e9s7d6",
+          "pub_key": null,
+          "account_number": "1",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "iona1q9m5lsruqrsx4lqm9j8xqu8rza5hfqz7e0t8e7",
+          "pub_key": null,
+          "account_number": "2",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "iona1q9m5lsruqrsx4lqm9j8xqu8rza5hfqz7e1u9f8",
+          "pub_key": null,
+          "account_number": "3",
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": "iona1k8m4n7p2q5r8t3u6v9w0x1y2z3a4b5c6d7e8f9g",
+          "pub_key": null,
+          "account_number": "4",
+          "sequence": "0"
+        }
+      ]
     },
-    {
-      "address": "iona1q9m5lsruqrsx4lqm9j8xqu8rza5hfqz7e9s7d6",
-      "amount": "10000000000000000000"
+    "bank": {
+      "params": {
+        "send_enabled": [],
+        "default_send_enabled": true
+      },
+      "balances": [
+        {
+          "address": "iona1q9m5lsruqrsx4lqm9j8xqu8rza5hfqz7e8r6c5",
+          "coins": [{ "denom": "uiona", "amount": "10000000000000000000" }]
+        },
+        {
+          "address": "iona1q9m5lsruqrsx4lqm9j8xqu8rza5hfqz7e9s7d6",
+          "coins": [{ "denom": "uiona", "amount": "10000000000000000000" }]
+        },
+        {
+          "address": "iona1q9m5lsruqrsx4lqm9j8xqu8rza5hfqz7e0t8e7",
+          "coins": [{ "denom": "uiona", "amount": "10000000000000000000" }]
+        },
+        {
+          "address": "iona1q9m5lsruqrsx4lqm9j8xqu8rza5hfqz7e1u9f8",
+          "coins": [{ "denom": "uiona", "amount": "10000000000000000000" }]
+        },
+        {
+          "address": "iona1k8m4n7p2q5r8t3u6v9w0x1y2z3a4b5c6d7e8f9g",
+          "coins": [{ "denom": "uiona", "amount": "1000000000000000000000" }]
+        }
+      ],
+      "supply": [
+        { "denom": "uiona", "amount": "1040000000000000000000" }
+      ],
+      "denom_metadata": [
+        {
+          "description": "Native staking and governance token of the IONA Testnet",
+          "denom_units": [
+            { "denom": "uiona", "exponent": 0, "aliases": ["microiona"] },
+            { "denom": "miona", "exponent": 3, "aliases": ["milliiona"] },
+            { "denom": "iona", "exponent": 6, "aliases": [] }
+          ],
+          "base": "uiona",
+          "display": "iona",
+          "name": "IONA",
+          "symbol": "IONA",
+          "uri": "https://iona.network/token.json",
+          "uri_hash": ""
+        }
+      ]
     },
-    {
-      "address": "iona1q9m5lsruqrsx4lqm9j8xqu8rza5hfqz7e0t8e7",
-      "amount": "10000000000000000000"
+    "staking": {
+      "params": {
+        "unbonding_time": "1209600s",
+        "max_validators": 100,
+        "max_entries": 7,
+        "historical_entries": 10000,
+        "bond_denom": "uiona",
+        "min_commission_rate": "0.05"
+      },
+      "last_total_power": "0",
+      "last_validator_powers": [],
+      "validators": [],
+      "delegations": [],
+      "unbonding_delegations": [],
+      "redelegations": [],
+      "exported": false
     },
-    {
-      "address": "iona1q9m5lsruqrsx4lqm9j8xqu8rza5hfqz7e1u9f8",
-      "amount": "10000000000000000000"
+    "slashing": {
+      "params": {
+        "signed_blocks_window": "10000",
+        "min_signed_per_window": "0.500000000000000000",
+        "downtime_jail_duration": "600s",
+        "slash_fraction_double_sign": "0.050000000000000000",
+        "slash_fraction_downtime": "0.010000000000000000"
+      },
+      "signing_infos": [],
+      "missed_blocks": []
     },
-    {
-      "address": "iona1faucet0000000000000000000000000000000u3",
-      "amount": "1000000000000000000000"
+    "distribution": {
+      "params": {
+        "community_tax": "0.020000000000000000",
+        "base_proposer_reward": "0.000000000000000000",
+        "bonus_proposer_reward": "0.000000000000000000",
+        "withdraw_addr_enabled": true
+      },
+      "fee_pool": {
+        "community_pool": []
+      },
+      "delegator_withdraw_infos": [],
+      "previous_proposer": "",
+      "outstanding_rewards": [],
+      "validator_accumulated_commissions": [],
+      "validator_historical_rewards": [],
+      "validator_current_rewards": [],
+      "delegator_starting_infos": [],
+      "validator_slash_events": []
+    },
+    "gov": {
+      "starting_proposal_id": "1",
+      "deposits": [],
+      "votes": [],
+      "proposals": [],
+      "deposit_params": {
+        "min_deposit": [
+          { "denom": "uiona", "amount": "10000000000" }
+        ],
+        "max_deposit_period": "172800s"
+      },
+      "voting_params": {
+        "voting_period": "172800s"
+      },
+      "tally_params": {
+        "quorum": "0.334000000000000000",
+        "threshold": "0.500000000000000000",
+        "veto_threshold": "0.334000000000000000"
+      }
+    },
+    "mint": {
+      "minter": {
+        "inflation": "0.130000000000000000",
+        "annual_provisions": "0.000000000000000000"
+      },
+      "params": {
+        "mint_denom": "uiona",
+        "inflation_rate_change": "0.130000000000000000",
+        "inflation_max": "0.200000000000000000",
+        "inflation_min": "0.070000000000000000",
+        "goal_bonded": "0.670000000000000000",
+        "blocks_per_year": "31536000"
+      }
+    },
+    "crisis": {
+      "constant_fee": { "denom": "uiona", "amount": "1000" }
+    },
+    "params": {
+      "params": null
+    },
+    "evidence": {
+      "evidence": []
+    },
+    "genutil": {
+      "gen_txs": []
+    },
+    "upgrade": {},
+    "feegrant": {
+      "allowances": []
+    },
+    "authz": {
+      "authorization_grants": []
     }
-  ],
-  "security_params": {
-    "rbac_enabled": true,
-    "audit_logging_enabled": true,
-    "max_audit_log_size_mb": 1024
   }
 }
